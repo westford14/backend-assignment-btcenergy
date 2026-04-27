@@ -212,13 +212,13 @@ describe("BlockchainService.getDailyEnergy", () => {
   it("sums transaction sizes for the default maxBlocks (5)", async () => {
     const result = await service.getDailyEnergy(1);
     // 3 blocks available, all fetched: (100+200) + 300 + 50 = 650
-    expect(result[0].totalEnergy).toBe(650);
+    expect(result[0].totalBytes).toBe(650);
   });
 
   it("limits blocks to maxBlocks", async () => {
     const result = await service.getDailyEnergy(1, 2);
     // only block1 and block2: (100+200) + 300 = 600
-    expect(result[0].totalEnergy).toBe(600);
+    expect(result[0].totalBytes).toBe(600);
   });
 
   it("includes a timestamp aligned to midnight UTC", async () => {
@@ -229,6 +229,6 @@ describe("BlockchainService.getDailyEnergy", () => {
   it("returns zero energy for a day with no blocks", async () => {
     mockFetch({ "/blocks/": [] });
     const result = await service.getDailyEnergy(1);
-    expect(result[0].totalEnergy).toBe(0);
+    expect(result[0].totalBytes).toBe(0);
   });
 });

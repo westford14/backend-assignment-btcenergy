@@ -5,31 +5,59 @@ import { RedisCacheService } from "../cache/redisCache";
 import { randomUUID } from "crypto";
 import { createRequestLogger } from "../logger/logger";
 import { CacheJobRunner } from "../jobRunner/cacheJobRunner/cacheJobRunner";
-import { error } from "console";
+import { createWalletEnergyHandler } from "../handler/walletEnergy";
 
-export function buildContext(): GraphQLContext {
-  const energyPerByte = Number(process.env.ENERGY_PER_BYTE) || 4.56;
-  const baseUrl = process.env.BLOCKCHAIN_BASE_URL || "https://blockchain.info";
+let cache: RedisCacheService | null = null;
+let jobRunner: CacheJobRunner | null = null;
+let blockchainService: BlockchainService | null = null;
+let energyService: EnergyService | null = null;
 
-  const requestId = randomUUID();
-  const logger = createRequestLogger(requestId);
+function getCache(): RedisCacheService {
+  if (cache) return cache;
+
   const redisUrl = process.env.REDIS_URL;
-  let cache: RedisCacheService;
-
-  if (redisUrl) {
-    cache = new RedisCacheService(redisUrl);
-  } else {
-    throw error("REDIS_URL must be set");
+  if (!redisUrl) {
+    throw new Error("REDIS_URL must be set");
   }
 
-  logger.info("Request started");
+  cache = new RedisCacheService(redisUrl);
+  return cache;
+}
+
+function getBlockchainService(): BlockchainService {
+  if (blockchainService) return blockchainService;
+  const baseUrl = process.env.BLOCKCHAIN_BASE_URL || "https://blockchain.info";
+  blockchainService = new BlockchainService(baseUrl, getCache());
+  return blockchainService;
+}
+
+function getEnergyService(): EnergyService {
+  if (energyService) return energyService;
+  const energyPerByte = Number(process.env.ENERGY_PER_BYTE) || 4.56;
+  energyService = new EnergyService(energyPerByte);
+  return energyService;
+}
+
+function getJobRunner(): CacheJobRunner {
+  if (jobRunner) return jobRunner;
+  jobRunner = new CacheJobRunner(getCache());
+  jobRunner.register(
+    "wallet-energy",
+    createWalletEnergyHandler(getBlockchainService(), getEnergyService()),
+  );
+  return jobRunner;
+}
+
+export function buildContext(): GraphQLContext {
+  const requestId = randomUUID();
+  const logger = createRequestLogger(requestId);
 
   return {
     requestId,
     logger,
-    jobRunner: new CacheJobRunner(cache),
-    cache: cache,
-    blockchainService: new BlockchainService(baseUrl, cache),
-    energyService: new EnergyService(energyPerByte),
+    jobRunner: getJobRunner(),
+    cache: getCache(),
+    blockchainService: getBlockchainService(),
+    energyService: getEnergyService(),
   };
 }
