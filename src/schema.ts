@@ -1,12 +1,47 @@
-import { SchemaComposer } from 'graphql-compose'
+import { makeExecutableSchema } from "@graphql-tools/schema";
+import resolvers from "./resolvers";
 
-const schemaComposer = new SchemaComposer()
+const typeDefs = /* GraphQL */ `
+  type Query {
+    energyPerTransaction(blockHash: String!): [TransactionEnergy!]!
+    energyPerDay(lastDays: Int!): [DailyEnergy!]!
+    energyPerWalletResult(requestId: ID!): WalletEnergyResult!
+  }
 
-schemaComposer.Query.addFields({
-  hello: {
-    type: () => 'String!',
-    resolve: () => 'Hi there, good luck with the assignment!',
-  },
-})
+  type TransactionEnergy {
+    transactionHash: String!
+    energy: Float!
+  }
 
-export const schema = schemaComposer.buildSchema()
+  type DailyEnergy {
+    date: String!
+    totalEnergy: Float!
+  }
+
+  type Mutation {
+    startWalletEnergyJob(address: String!): JobResponse!
+  }
+
+  type JobResponse {
+    requestId: ID!
+    status: JobStatus!
+  }
+
+  type WalletEnergyResult {
+    requestId: ID!
+    status: JobStatus!
+    totalEnergy: Float
+  }
+
+  enum JobStatus {
+    PENDING
+    PROCESSING
+    COMPLETED
+    FAILED
+  }
+`;
+
+export const schema = makeExecutableSchema({
+  typeDefs,
+  resolvers,
+});

@@ -5,9 +5,15 @@
   "main": "index.js",
   "license": "MIT",
   "scripts": {
-    "start": "serverless offline start --httpPort=4000 --host 0.0.0.0 --reloadHandler",
+    "start": "graphql-codegen --config codegen.yml && serverless offline start --httpPort=4000 --host 0.0.0.0 --reloadHandler",
+    "redis:up": "docker run -d --name redis-cache -p 6379:6379 redis",
+    "redis:down": "docker stop redis-cache && docker rm redis-cache",
     "compile": "tsc -p . --noEmit",
     "test": "jest",
+    "lint": "eslint src/ --ext .graphqls,.ts --ignore-pattern '*.d.ts' && prettier --check .",
+    "format": "eslint src/ --ext .graphqls,.ts --ignore-pattern '*.d.ts' --fix && prettier --write .",
+    "typecheck": "tsc --noEmit --strict --skipLibCheck",
+    "codegen": "graphql-codegen --config codegen.yml",
     "test:watch": "jest --watch --onlyChanged"
   },
   "dependencies": {
@@ -16,18 +22,41 @@
     "graphql-helix": "^1.13.0",
     "graphql-request": "^5.0.0",
     "graphql-scalars": "^1.18.0",
-    "lambda-api": "^0.11.2"
+    "lambda-api": "^0.11.2",
+    "pino": "^10.3.1",
+    "redis": "^5.12.1"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@graphql-codegen/cli": "^6.3.1",
+    "@graphql-codegen/introspection": "^5.0.2",
+    "@graphql-codegen/typescript": "^5.0.10",
+    "@graphql-codegen/typescript-resolvers": "^5.1.8",
+    "@graphql-eslint/eslint-plugin": "3",
+    "@graphql-tools/batch-execute": "^10.0.8",
+    "@graphql-tools/delegate": "^12.0.14",
+    "@graphql-tools/schema": "^10.0.33",
+    "@graphql-tools/utils": "^11.1.0",
+    "@graphql-tools/wrap": "^11.1.14",
     "@types/aws-lambda": "^8.10.80",
+    "@types/jest": "^30.0.0",
     "@types/node": "20.x",
     "@types/serverless": "^3",
+    "@typescript-eslint/eslint-plugin": "^8.59.0",
+    "@typescript-eslint/parser": "^8.59.0",
     "aws-sdk": "^2.952.0",
     "esbuild": "^0.25.0",
-    "jest": "^29.0.2",
+    "eslint": "8",
+    "eslint-config-prettier": "^10.1.8",
+    "eslint-plugin-graphql": "^4.0.0",
+    "eslint-plugin-prettier": "^5.5.5",
+    "jest": "^30.3.0",
+    "prettier": "^3.8.3",
     "serverless": "^3.40.0",
     "serverless-esbuild": "^1.57.0",
     "serverless-offline": "^13.9.0",
-    "typescript": "^5.8.0"
+    "ts-jest": "^29.4.9",
+    "typescript": "^5.8.0",
+    "typescript-eslint": "^8.59.0"
   }
 }

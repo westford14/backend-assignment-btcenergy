@@ -1,0 +1,12 @@
+# packages
+node_modules/
+
+# Generated
+.generated 
+src/generated
+
+# Random
+.DS_Store
+*.yaml
+*.md
+.github/

@@ -1,0 +1,5 @@
+*.md
+.github/
+*.yml
+*.yaml
+src/generated

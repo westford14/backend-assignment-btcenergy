@@ -1,0 +1,12 @@
+schema: "./src/schema.ts"
+documents: []
+generates:
+  ./src/generated/graphql.ts:
+    plugins:
+      - typescript
+      - typescript-resolvers
+    config:
+      useIndexSignature: true
+      contextType: ../lib/context/types#GraphQLContext
+      mappers:
+        WalletEnergyResult: ../resolvers/energy/types#WalletEnergyJob
