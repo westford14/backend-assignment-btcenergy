@@ -83,7 +83,10 @@ dispatch requests to the blockchain API. While the second two resolvers
 are a Mutation and a Query that registers a job to get the energy
 for a wallet and then a second endpoint that accepts a requestId to see
 if that job has completed (with the totalEnergy for transaction within
-the original requested wallet). 
+the original requested wallet). It is important to note that the totalEnergy
+of a "PENDING" request is null by design and not an error. A potential
+refactor there is to change the return type to handle not needing a
+totalEnergy portion of the response.
 
 ## Additions to the Repo / Design Decisions
 
@@ -124,7 +127,7 @@ in a wallet is really large and we obviously don't want to hold onto the connect
 for the entire time (if the backfilling of data for the energy per day is not
 implemented, then it would make sense to update the energy per day calculation to
 also use this job runner paradigm) since Lambda functions have a hard timeout of
-15 minutes. Again, similarly with the `Cache`, I wanted the `Runner` to be have
+15 minutes. Again, similarly with the `Cache`, I wanted the `Runner` to be
 an abstract base class that makes it easy to extend to different architecture
 choices (actual queueing system, passing the data off to another lambda function,
 or something else). Currently the `Runner` accepts the `Cache` as the way to run
