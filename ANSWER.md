@@ -34,10 +34,10 @@ There are 4 GraphQL Resolvers that have been added to the repo:
 curl -X POST http://localhost:4000/graphql \
   -H "Content-Type: application/json" \
   -d '{
-    "query": "query { energyPerDay(lastDays: 15) { date totalEnergy } }"                                                            
+    "query": "query { energyPerDay(lastDays: 5) { date totalEnergy } }"                                                            
   }'
 
-{"data":{"energyPerDay":[{"date":"2026-04-27","totalEnergy":36893240.879999995},{"date":"2026-04-26","totalEnergy":35885376},{"date":"2026-04-25","totalEnergy":26116150.56},{"date":"2026-04-24","totalEnergy":38428893.839999996},{"date":"2026-04-23","totalEnergy":38109844.32},{"date":"2026-04-22","totalEnergy":30890812.56},{"date":"2026-04-21","totalEnergy":39908194.32},{"date":"2026-04-20","totalEnergy":32295803.279999997},{"date":"2026-04-19","totalEnergy":23339520.959999997},{"date":"2026-04-18","totalEnergy":44042363.279999994},{"date":"2026-04-17","totalEnergy":37149403.44},{"date":"2026-04-16","totalEnergy":38721185.279999994},{"date":"2026-04-15","totalEnergy":55873233.12},{"date":"2026-04-14","totalEnergy":44050949.76},{"date":"2026-04-13","totalEnergy":38125302.72}]}}
+{"data":{"energyPerDay":[{"date":"2026-04-27","totalEnergy":36893240.879999995},{"date":"2026-04-26","totalEnergy":35885376},{"date":"2026-04-25","totalEnergy":26116150.56},{"date":"2026-04-24","totalEnergy":38428893.839999996},{"date":"2026-04-23","totalEnergy":38109844.32}]}}
 ```
 
 * energyPerTransaction
@@ -143,16 +143,46 @@ energy calculations that are needed. To further add clarity, I chose to define
 types within each specifc `lib` in separate files for ease of use by any new
 developers that need to take on this project. The idea being that a new developer
 can open up the repo and see the separation of logic and traverse through the 
-repo without needing to hunt for everything in massive files.
+repo without needing to hunt for everything in massive files. Another important
+point is that each one of the `cache`, `blockchainService`, `energyService`,
+and `jobRunner` is also treated as something that is instantiated once in the
+code to avoid issues with it getting reset in the context object. This is 
+particularly salient for the `handler` set up for the wallet energy calculation.
+The single instantiation allows the job to outlive the request lifecycle so that 
+not everything relies on the context.
 
 ## Next Steps
 
 Below are a few thoughts I had about next steps that this project could be taken 
 longer term. 
 
+### Remove the Max Blocks
+
+One thing I did was to silently add a maxBlocks argument for both
+the daily energy and energy per wallet queries. This was mostly to
+speed up development because I didn't want to hit the 429s and 
+have to wait a long time to retry my code. Of course this means that
+what is returned from the API isn't currently 100% accurate, but this
+is meant to show case how the structure of this project can continue
+to grow in a production setting. Below I talk about backfilling the
+data for the daily energy resolver, so that would make data retrieval
+easier for historical data. Then the maxBlocks argument can be removed
+from the daily energy for just the current date's data so it can
+pull back everything that is needed (there is a soft handling of 
+429 errors but that can also be improved to add exponential decay or
+to switch the resolver to use the `jobRunner` discussed in the next 
+section). Obviously, the harder endpoint is the energy of the a full
+wallet's transaction. The endpoint from the API returns paginated
+transactions, so I would need to implement a `getAllTransactions`
+function that can pull from the API until no more transactions are
+found for the particular wallet. This is not to say that this is an
+easy implementation, but with the design of separating out the
+`jobRunner`, it is more feasible because all that logic is pulled out
+of the actual resolver code.
+
 ### JobRunner Improvements
 
-Effors were made to dedup jobs so multiple long running high compute jobs are
+Efforts were made to dedup jobs so multiple long running high compute jobs are
 not triggered at the same time, but this is a coarse pass and does not scale well.
 The deduping is done with the `createJob` function and I write a key to a specific
 job ID using the requested address wallet. This is checked prior to triggering a
@@ -187,7 +217,8 @@ The logging right now is done manually within each resolver, but this could easi
 be abstracted out into a wrapper around a resolver that can handle the logging.
 This could be even further extended to include specific types of context injection
 if there needs to be handling of specific clients or environments. This might be
-even more relevant if this backend needs to start handling more `Mutation` types and not just `Query` resolver types.
+even more relevant if this backend needs to start handling more `Mutation` types
+and not just `Query` resolver types.
 
 ### Further Testing and CI/CD Improvements
 
@@ -201,3 +232,13 @@ because the local infrastructure can be built up and torn down more systematical
 This also improves the CI because more integration tests can be run and further
 things like end to end tests and smoke tests can also be incorporated into the
 pipeline prior to a push of a new Docker image to ECR.
+
+### A Final Note on Rate Limiting
+
+I skipped implementing things like rate limiting and JWT authorizing partially due
+to time and also partially due to how I've typically had Lambda function set up
+in the past. In particular I've worked on projects where a number of Lambda
+functions operate as the backend with AWS API Gateway in front of them that handles
+the rate limiting and other bells and whistles. This prevents needing to put
+this logic specifically in this Lambda function and also eschews needing to replicate
+the same logic if more than one Lambda function gets used as the backend.

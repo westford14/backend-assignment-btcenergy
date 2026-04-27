@@ -3,7 +3,7 @@ import {
   BlockchainBlock,
   BlockchainTransaction,
   BlockchainAddress,
-  BlockchainDailyEnergy,
+  BlockchainDailyBytes,
   BlockchainDailyEnergyBlocks,
 } from "./types";
 import { CACHE_TTL, getBlocksByDayTTL } from "../cache/constants";
@@ -111,7 +111,7 @@ export class BlockchainService {
   async getDailyEnergy(
     days: number,
     maxBlocks = 5,
-  ): Promise<BlockchainDailyEnergy[]> {
+  ): Promise<BlockchainDailyBytes[]> {
     const dayData = await this.getBlocksByDays(days);
 
     return Promise.all(
@@ -122,7 +122,7 @@ export class BlockchainService {
           blocks.map((b) => this.getBlock(b.hash)),
         );
 
-        const totalEnergy = fullBlocks.reduce((sum, block) => {
+        const totalBytes = fullBlocks.reduce((sum, block) => {
           const txs = block.transaction ?? [];
 
           return sum + txs.reduce((txSum, tx) => txSum + tx.size, 0);
@@ -130,7 +130,7 @@ export class BlockchainService {
 
         return {
           timestamp: day.timestamp,
-          totalEnergy,
+          totalBytes,
         };
       }),
     );

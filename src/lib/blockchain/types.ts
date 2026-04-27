@@ -28,7 +28,7 @@ export type BlockchainDailyEnergyBlocks = {
   blocks: BlockchainDailyBlock[];
 };
 
-export type BlockchainDailyEnergy = {
+export type BlockchainDailyBytes = {
   timestamp: number;
-  totalEnergy: number;
+  totalBytes: number;
 };

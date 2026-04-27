@@ -1,6 +1,6 @@
 import { GraphQLResolveInfo } from "graphql";
 import { QueryResolvers } from "../../generated/graphql";
-import { BlockchainDailyEnergy } from "../../lib/blockchain/types";
+import { BlockchainDailyBytes } from "../../lib/blockchain/types";
 import { GraphQLContext } from "../../lib/context/types";
 
 export const energyPerDayResolver: QueryResolvers["energyPerDay"] = async (
@@ -21,9 +21,9 @@ export const energyPerDayResolver: QueryResolvers["energyPerDay"] = async (
       "Resolver success",
     );
 
-    return results.map((day: BlockchainDailyEnergy) => ({
+    return results.map((day: BlockchainDailyBytes) => ({
       date: new Date(day.timestamp).toISOString().split("T")[0],
-      totalEnergy: ctx.energyService.calculate(day.totalEnergy),
+      totalEnergy: ctx.energyService.calculate(day.totalBytes),
     }));
   } catch (err) {
     ctx.logger.error(
