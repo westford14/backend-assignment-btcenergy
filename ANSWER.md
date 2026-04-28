@@ -19,8 +19,8 @@ through Docker. My docker version is below.
 
 I know that Lambda functions are finicky at best and at worst a great way to create
 some amount of chaos when trying to service back consistent results. Caching things
-like connection strings (hence the switch to Redis) is fine, but actual data values
-kind of break down because of scaling, warm starts, and multiple connections. So, 
+like connection strings (hence the switch to Redis) is fine, but actual switching
+to connection pooling would be in production if there's a larger scale of Lambdas. So, 
 to run Redis you can use `yarn redis:up` and then run `yarn start`. Once you're
 done you can run `yarn redis:down` to tear down the Redis instance.
 
@@ -140,7 +140,7 @@ so that the resolvers themselves don't need to instantiate any of these objects.
 I believe that this gives the code a healthier long term structure such that new
 resolvers can easily be created as well as new services to run any different 
 energy calculations that are needed. To further add clarity, I chose to define
-types within each specifc `lib` in separate files for ease of use by any new
+types within each specific `lib` in separate files for ease of use by any new
 developers that need to take on this project. The idea being that a new developer
 can open up the repo and see the separation of logic and traverse through the 
 repo without needing to hunt for everything in massive files. Another important
@@ -211,15 +211,6 @@ handle long-range requests (i.e. for the past year), but if that data is needed
 that data should really be backfilled into a database as it should not change 
 and can be more easily serviced back to users.
 
-### Abstract the Logging (and Resolvers)
-
-The logging right now is done manually within each resolver, but this could easily
-be abstracted out into a wrapper around a resolver that can handle the logging.
-This could be even further extended to include specific types of context injection
-if there needs to be handling of specific clients or environments. This might be
-even more relevant if this backend needs to start handling more `Mutation` types
-and not just `Query` resolver types.
-
 ### Further Testing and CI/CD Improvements
 
 The tests in this repo are a first pass made with Claude (though verified
@@ -233,7 +224,7 @@ This also improves the CI because more integration tests can be run and further
 things like end to end tests and smoke tests can also be incorporated into the
 pipeline prior to a push of a new Docker image to ECR.
 
-### A Final Note on Rate Limiting
+### Rate Limiting
 
 I skipped implementing things like rate limiting and JWT authorizing partially due
 to time and also partially due to how I've typically had Lambda function set up
@@ -242,3 +233,17 @@ functions operate as the backend with AWS API Gateway in front of them that hand
 the rate limiting and other bells and whistles. This prevents needing to put
 this logic specifically in this Lambda function and also eschews needing to replicate
 the same logic if more than one Lambda function gets used as the backend.
+
+### Final Thoughts
+
+Swiching to using `decimal.js` in production would also be good depending on what
+the guarantees of the data are. If we are returning the values with floating point
+precision and the frontend handles how they are formatted, that's fine. But, if 
+we need to handle conversion, then using `decimal.js` probably makes more sense.
+
+The logging right now is done manually within each resolver, but this could easily
+be abstracted out into a wrapper around a resolver that can handle the logging.
+This could be even further extended to include specific types of context injection
+if there needs to be handling of specific clients or environments. This might be
+even more relevant if this backend needs to start handling more `Mutation` types
+and not just `Query` resolver types.
